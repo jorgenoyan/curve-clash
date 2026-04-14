@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Curve Clash</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e0e0e0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    border: 2px solid #222;
+    border-radius: 4px;
+  }
+  #ui-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+  }
+  #ui-overlay > div { pointer-events: auto; }
+  .menu {
+    background: rgba(10, 10, 20, 0.95);
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 40px 50px;
+    text-align: center;
+    min-width: 380px;
+  }
+  .menu h1 {
+    font-size: 42px;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    letter-spacing: 2px;
+  }
+  .menu .subtitle {
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 30px;
+    letter-spacing: 1px;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px 20px;
+    margin: 10px 0;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    border: 1px solid #333;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn:hover {
+    background: #16213e;
+    border-color: #4d96ff;
+    color: #fff;
+  }
+  .btn.primary {
+    background: #4d96ff;
+    color: #fff;
+    border-color: #4d96ff;
+    font-weight: 600;
+  }
+  .btn.primary:hover {
+    background: #3a7be0;
+  }
+  .player-count {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 16px 0;
+  }
+  .player-count button {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid #333;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .player-count button:hover,
+  .player-count button.selected {
+    border-color: #4d96ff;
+    background: #4d96ff;
+    color: #fff;
+  }
+  .speed-select {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 12px 0 4px;
+  }
+  .speed-select button {
+    padding: 8px 18px;
+    border-radius: 20px;
+    border: 2px solid #333;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .speed-select button:hover,
+  .speed-select button.selected {
+    border-color: #4d96ff;
+    background: #4d96ff;
+    color: #fff;
+  }
+  .section-label {
+    font-size: 12px;
+    color: #666;
+    margin-top: 16px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .name-input {
+    background: #1a1a2e;
+    border: 2px solid #4d96ff;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 22px;
+    font-family: inherit;
+    font-weight: 700;
+    text-align: center;
+    padding: 10px 16px;
+    width: 200px;
+    letter-spacing: 3px;
+    outline: none;
+    margin: 16px auto;
+    display: block;
+    text-transform: uppercase;
+  }
+  .name-input::placeholder {
+    color: #444;
+    letter-spacing: 1px;
+    font-weight: 400;
+    text-transform: none;
+  }
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    margin: 3px 0;
+    border-radius: 6px;
+    background: #1a1a2e;
+    font-size: 14px;
+  }
+  .lb-row.gold { background: rgba(255, 217, 61, 0.12); border: 1px solid rgba(255, 217, 61, 0.3); }
+  .lb-row.silver { background: rgba(192, 192, 192, 0.08); border: 1px solid rgba(192, 192, 192, 0.2); }
+  .lb-row.bronze { background: rgba(205, 127, 50, 0.08); border: 1px solid rgba(205, 127, 50, 0.2); }
+  .lb-rank { width: 28px; color: #666; font-weight: 700; }
+  .lb-name { flex: 1; text-align: left; font-weight: 600; letter-spacing: 1px; }
+  .lb-score { font-weight: 700; color: #ffd93d; }
+  .lb-tabs {
+    display: flex;
+    gap: 0;
+    margin: 14px 0 10px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #333;
+  }
+  .lb-tab {
+    flex: 1;
+    padding: 9px 0;
+    background: #1a1a2e;
+    color: #777;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    transition: all 0.2s;
+    border-right: 1px solid #333;
+  }
+  .lb-tab:last-child { border-right: none; }
+  .lb-tab:hover { color: #ccc; }
+  .lb-tab.active { background: #4d96ff; color: #fff; }
+  .bind-grid {
+    display: grid;
+    grid-template-columns: 60px 1fr 1fr;
+    gap: 6px 10px;
+    align-items: center;
+    margin: 14px 0;
+    text-align: left;
+  }
+  .bind-grid .bind-header {
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .bind-grid .bind-label {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .bind-btn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 2px solid #333;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    text-align: center;
+    min-width: 60px;
+  }
+  .bind-btn:hover { border-color: #4d96ff; }
+  .bind-btn.listening {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+    animation: pulse-border 0.8s infinite alternate;
+  }
+  @keyframes pulse-border {
+    from { border-color: #ff6b6b; }
+    to   { border-color: #ff6b6b66; }
+  }
+  .bind-hint {
+    font-size: 11px;
+    color: #555;
+    margin-top: 4px;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 10px 0 4px;
+  }
+  .toggle-label {
+    font-size: 13px;
+    color: #aaa;
+  }
+  .toggle {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    background: #1a1a2e;
+    border: 2px solid #333;
+    border-radius: 13px;
+    cursor: pointer;
+    transition: all 0.25s;
+    flex-shrink: 0;
+  }
+  .toggle.on {
+    background: #4d96ff;
+    border-color: #4d96ff;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #e0e0e0;
+    transition: transform 0.25s;
+  }
+  .toggle.on::after {
+    transform: translateX(20px);
+  }
+  .controls-info {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #555;
+    line-height: 1.8;
+  }
+  .controls-info span {
+    display: inline-block;
+    background: #1a1a2e;
+    border: 1px solid #333;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 11px;
+    margin: 0 2px;
+  }
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    margin: 4px 0;
+    border-radius: 6px;
+    background: #1a1a2e;
+    font-size: 15px;
+  }
+  .score-row .dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .result-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    padding: 10px 20px;
+    pointer-events: none;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .hud-dead {
+    opacity: 0.3;
+    text-decoration: line-through;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="hud"></div>
+<div id="ui-overlay"><div id="ui-content"></div></div>
+
+<script>
+// ─── Constants ──────────────────────────────────────────────────────
+const CANVAS_W = 900;
+const CANVAS_H = 640;
+const SPEED_OPTIONS = { low: 1.4, mid: 2.2, high: 3.2 };
+let chosenSpeed = 'mid';
+const SENS_OPTIONS = { low: 0.05, mid: 0.085, high: 0.13 };
+let chosenSens = 'mid';
+const LINE_WIDTH = 3.5;
+const DOT_RADIUS = 6;
+const GAP_CHANCE = 0.006;   // chance per frame to start a gap
+const GAP_DURATION = 8;     // frames of gap
+const SPAWN_MARGIN = 80;
+const COUNTDOWN_MS = 1500;
+const TRAIL_START = 40;        // initial trail length (in points)
+const TRAIL_GROWTH = 0.35;     // points of trail added per frame
+const TRAIL_DOT_BONUS = 60;    // extra trail length per collected dot (single player)
+const TRAIL_MULTI_GROWTH = 0.5; // faster growth in multiplayer
+
+const PLAYER_COLORS = ['#ff6b6b', '#4d96ff', '#6bcb77', '#ffd93d'];
+const PLAYER_NAMES  = ['Red', 'Blue', 'Green', 'Yellow'];
+let playerKeys = [
+  { left: 'ArrowLeft',  right: 'ArrowRight' },
+  { left: 'a',          right: 'd' },
+  { left: 'j',          right: 'l' },
+  { left: 'v',          right: 'b' },
+];
+
+// Pretty key name for display
+function keyDisplayName(k) {
+  const map = {
+    'arrowleft': '←', 'arrowright': '→', 'arrowup': '↑', 'arrowdown': '↓',
+    ' ': 'Space', 'mouse0': 'LMB', 'mouse2': 'RMB', 'mouse1': 'MMB',
+    'control': 'Ctrl', 'shift': 'Shift', 'alt': 'Alt',
+    'enter': 'Enter', 'backspace': 'Back', 'tab': 'Tab', 'escape': 'Esc',
+  };
+  const low = k.toLowerCase();
+  return map[low] || k.toUpperCase();
+}
+
+// ─── Canvas setup ───────────────────────────────────────────────────
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = CANVAS_W;
+canvas.height = CANVAS_H;
+
+// ─── Input handling ─────────────────────────────────────────────────
+const keys = {};
+let rebindCallback = null; // set when waiting for a key press during rebind
+
+window.addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  keys[k.toLowerCase()] = true;
+  if (e.code === 'Numpad4') keys['numpad4'] = true;
+  if (e.code === 'Numpad6') keys['numpad6'] = true;
+  // Rebind capture
+  if (rebindCallback) { e.preventDefault(); rebindCallback(k); rebindCallback = null; }
+});
+window.addEventListener('keyup', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  keys[k.toLowerCase()] = false;
+  if (e.code === 'Numpad4') keys['numpad4'] = false;
+  if (e.code === 'Numpad6') keys['numpad6'] = false;
+});
+
+// Mouse button support
+canvas.addEventListener('mousedown', e => {
+  keys['mouse' + e.button] = true;
+  if (rebindCallback) { e.preventDefault(); rebindCallback('mouse' + e.button); rebindCallback = null; }
+});
+canvas.addEventListener('mouseup', e => { keys['mouse' + e.button] = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ─── Player class ───────────────────────────────────────────────────
+class Player {
+  constructor(id, x, y, angle, color, keyConfig) {
+    this.id = id;
+    this.x = x;
+    this.y = y;
+    this.angle = angle;
+    this.color = color;
+    this.keyLeft = keyConfig.left.toLowerCase();
+    this.keyRight = keyConfig.right.toLowerCase();
+    this.alive = true;
+    this.score = 0;
+    // Trail is an array of segments; each segment is an array of {x, y} points
+    this.trail = [[]];
+    this.gapTimer = 0;
+    this.isGap = false;
+    this.speed = SPEED_OPTIONS[chosenSpeed];
+    this.trailMax = TRAIL_START;      // current max trail length in points
+    this.totalPoints = 0;             // total points across all segments
+  }
+
+  steer() {
+    if (!this.alive) return;
+    const left = keys[this.keyLeft];
+    const right = keys[this.keyRight];
+    const ts = SENS_OPTIONS[chosenSens];
+    if (left) this.angle -= ts;
+    if (right) this.angle += ts;
+  }
+
+  move() {
+    if (!this.alive) return;
+    this.x += Math.cos(this.angle) * this.speed;
+    this.y += Math.sin(this.angle) * this.speed;
+
+    // Gap logic
+    if (this.isGap) {
+      this.gapTimer--;
+      if (this.gapTimer <= 0) {
+        this.isGap = false;
+        this.trail.push([]); // start new segment
+      }
+    } else {
+      if (Math.random() < GAP_CHANCE) {
+        this.isGap = true;
+        this.gapTimer = GAP_DURATION;
+      }
+    }
+
+    if (!this.isGap) {
+      const seg = this.trail[this.trail.length - 1];
+      seg.push({ x: this.x, y: this.y });
+      this.totalPoints++;
+    }
+
+    // Grow trail max over time
+    this.trailMax += (gameMode === 'multi') ? TRAIL_MULTI_GROWTH : TRAIL_GROWTH;
+
+    // Trim oldest points if over max length
+    this.trimTrail();
+  }
+
+  trimTrail() {
+    let excess = this.totalPoints - Math.floor(this.trailMax);
+    while (excess > 0 && this.trail.length > 0) {
+      const first = this.trail[0];
+      if (first.length === 0) {
+        this.trail.shift();
+        continue;
+      }
+      if (first.length <= excess) {
+        excess -= first.length;
+        this.totalPoints -= first.length;
+        this.trail.shift();
+      } else {
+        first.splice(0, excess);
+        this.totalPoints -= excess;
+        excess = 0;
+      }
+    }
+  }
+
+  checkWall() {
+    if (!this.alive) return;
+    if (wallWrap) {
+      let wrapped = false;
+      if (this.x < 0) { this.x += CANVAS_W; wrapped = true; }
+      else if (this.x > CANVAS_W) { this.x -= CANVAS_W; wrapped = true; }
+      if (this.y < 0) { this.y += CANVAS_H; wrapped = true; }
+      else if (this.y > CANVAS_H) { this.y -= CANVAS_H; wrapped = true; }
+      // Start new trail segment on wrap so the line doesn't stretch across
+      if (wrapped) this.trail.push([]);
+    } else {
+      if (this.x < 0 || this.x > CANVAS_W || this.y < 0 || this.y > CANVAS_H) {
+        this.alive = false;
+      }
+    }
+  }
+
+  checkTrailCollision(allPlayers) {
+    if (!this.alive) return;
+    const hx = this.x;
+    const hy = this.y;
+    const threshold = LINE_WIDTH + 1;
+
+    for (const p of allPlayers) {
+      for (let s = 0; s < p.trail.length; s++) {
+        const seg = p.trail[s];
+        // Skip checking last few points of own latest segment (that's our head)
+        const isOwnLatest = (p === this && s === this.trail.length - 1);
+        const endIdx = isOwnLatest ? seg.length - 10 : seg.length - 1;
+        for (let i = 0; i < endIdx; i++) {
+          const pt = seg[i];
+          const dx = hx - pt.x;
+          const dy = hy - pt.y;
+          if (dx * dx + dy * dy < threshold * threshold) {
+            this.alive = false;
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  draw(ctx) {
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = LINE_WIDTH;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const seg of this.trail) {
+      if (seg.length < 2) continue;
+      ctx.beginPath();
+      ctx.moveTo(seg[0].x, seg[0].y);
+      for (let i = 1; i < seg.length; i++) {
+        ctx.lineTo(seg[i].x, seg[i].y);
+      }
+      ctx.stroke();
+    }
+    // Draw head glow
+    if (this.alive) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, LINE_WIDTH + 2, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
+  }
+}
+
+// ─── Dot (collectible for single player) ────────────────────────────
+class Dot {
+  constructor() {
+    this.respawn();
+  }
+  respawn() {
+    this.x = SPAWN_MARGIN + Math.random() * (CANVAS_W - SPAWN_MARGIN * 2);
+    this.y = SPAWN_MARGIN + Math.random() * (CANVAS_H - SPAWN_MARGIN * 2);
+    this.pulse = 0;
+  }
+  draw(ctx) {
+    this.pulse += 0.06;
+    const r = DOT_RADIUS + Math.sin(this.pulse) * 1.5;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd93d';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r + 4, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 217, 61, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  checkCollect(player) {
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    return dx * dx + dy * dy < (DOT_RADIUS + LINE_WIDTH + 4) ** 2;
+  }
+}
+
+// ─── Game state ─────────────────────────────────────────────────────
+let gameState = 'menu'; // menu | countdown | playing | gameover
+let gameMode = null;     // 'single' | 'multi'
+let playerCount = 2;
+let players = [];
+let dots = [];
+let countdownStart = 0;
+let roundScores = [];    // persistent across rounds in multi
+let animFrameId = null;
+let difficultyTimer = 0;
+let wallWrap = false; // true = pass through walls, false = walls kill
+
+// ─── UI helpers ─────────────────────────────────────────────────────
+const uiContent = document.getElementById('ui-content');
+const hud = document.getElementById('hud');
+
+function showMenu() {
+  gameState = 'menu';
+  hud.innerHTML = '';
+  uiContent.innerHTML = `
+    <div class="menu">
+      <h1>CURVE CLASH</h1>
+      <p class="subtitle">Snake meets Achtung die Kurve</p>
+      <p class="section-label">Speed</p>
+      <div class="speed-select" id="menu-speed">
+        <button data-speed="low" ${chosenSpeed==='low'?'class="selected"':''}>Low</button>
+        <button data-speed="mid" ${chosenSpeed==='mid'?'class="selected"':''}>Mid</button>
+        <button data-speed="high" ${chosenSpeed==='high'?'class="selected"':''}>High</button>
+      </div>
+      <p class="section-label">Sensitivity</p>
+      <div class="speed-select" id="menu-sens">
+        <button data-sens="low" ${chosenSens==='low'?'class="selected"':''}>Low</button>
+        <button data-sens="mid" ${chosenSens==='mid'?'class="selected"':''}>Mid</button>
+        <button data-sens="high" ${chosenSens==='high'?'class="selected"':''}>High</button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Wall Wrap</span>
+        <div class="toggle ${wallWrap?'on':''}" id="menu-wallwrap"></div>
+      </div>
+      <button class="btn primary" id="btn-single">Single Player</button>
+      <button class="btn" id="btn-multi">Multiplayer</button>
+      <button class="btn" id="btn-controls">Controls</button>
+      <button class="btn" id="btn-leaderboard" style="border-color:#ffd93d33;color:#ffd93d">Leaderboard</button>
+    </div>
+  `;
+  wireSpeedButtons('menu-speed');
+  wireSensButtons('menu-sens');
+  wireToggle('menu-wallwrap', wallWrap, v => wallWrap = v);
+  document.getElementById('btn-single').onclick = () => {
+    gameMode = 'single';
+    playerCount = 1;
+    roundScores = [0];
+    startCountdown();
+  };
+  document.getElementById('btn-multi').onclick = showPlayerSelect;
+  document.getElementById('btn-controls').onclick = showControls;
+  document.getElementById('btn-leaderboard').onclick = () => showLeaderboard();
+  drawBackground();
+}
+
+function showPlayerSelect() {
+  uiContent.innerHTML = `
+    <div class="menu">
+      <h1>MULTIPLAYER</h1>
+      <p class="subtitle">Choose number of players</p>
+      <div class="player-count">
+        <button id="pc2" class="selected">2</button>
+        <button id="pc3">3</button>
+        <button id="pc4">4</button>
+      </div>
+      <p class="section-label">Speed</p>
+      <div class="speed-select" id="multi-speed">
+        <button data-speed="low" ${chosenSpeed==='low'?'class="selected"':''}>Low</button>
+        <button data-speed="mid" ${chosenSpeed==='mid'?'class="selected"':''}>Mid</button>
+        <button data-speed="high" ${chosenSpeed==='high'?'class="selected"':''}>High</button>
+      </div>
+      <p class="section-label">Sensitivity</p>
+      <div class="speed-select" id="multi-sens">
+        <button data-sens="low" ${chosenSens==='low'?'class="selected"':''}>Low</button>
+        <button data-sens="mid" ${chosenSens==='mid'?'class="selected"':''}>Mid</button>
+        <button data-sens="high" ${chosenSens==='high'?'class="selected"':''}>High</button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Wall Wrap</span>
+        <div class="toggle ${wallWrap?'on':''}" id="multi-wallwrap"></div>
+      </div>
+      <button class="btn primary" id="btn-start-multi">Start Game</button>
+      <button class="btn" id="btn-back">Back</button>
+    </div>
+  `;
+  playerCount = 2;
+  const btns = [document.getElementById('pc2'), document.getElementById('pc3'), document.getElementById('pc4')];
+  btns.forEach((b, i) => {
+    b.onclick = () => {
+      playerCount = i + 2;
+      btns.forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+  });
+  wireSpeedButtons('multi-speed');
+  wireSensButtons('multi-sens');
+  wireToggle('multi-wallwrap', wallWrap, v => wallWrap = v);
+  document.getElementById('btn-start-multi').onclick = () => {
+    gameMode = 'multi';
+    roundScores = new Array(playerCount).fill(0);
+    startCountdown();
+  };
+  document.getElementById('btn-back').onclick = showMenu;
+}
+
+function wireSpeedButtons(containerId) {
+  const container = document.getElementById(containerId);
+  const btns = container.querySelectorAll('button');
+  btns.forEach(b => {
+    b.onclick = () => {
+      chosenSpeed = b.dataset.speed;
+      btns.forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+  });
+}
+
+function wireToggle(id, initial, onChange) {
+  const el = document.getElementById(id);
+  let state = initial;
+  el.onclick = () => {
+    state = !state;
+    el.classList.toggle('on', state);
+    onChange(state);
+  };
+}
+
+function wireSensButtons(containerId) {
+  const container = document.getElementById(containerId);
+  const btns = container.querySelectorAll('button');
+  btns.forEach(b => {
+    b.onclick = () => {
+      chosenSens = b.dataset.sens;
+      btns.forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+  });
+}
+
+// ─── Controls / Rebind screen ───────────────────────────────────────
+function showControls() {
+  const rows = playerKeys.map((pk, i) =>
+    `<span class="bind-label" style="color:${PLAYER_COLORS[i]}">P${i+1}</span>
+     <button class="bind-btn" id="bind-${i}-left">${keyDisplayName(pk.left)}</button>
+     <button class="bind-btn" id="bind-${i}-right">${keyDisplayName(pk.right)}</button>`
+  ).join('');
+
+  uiContent.innerHTML = `
+    <div class="menu">
+      <div class="result-title" style="font-size:24px">Controls</div>
+      <p class="bind-hint">Click a button, then press any key or mouse button to rebind</p>
+      <div class="bind-grid">
+        <span></span><span class="bind-header">Left</span><span class="bind-header">Right</span>
+        ${rows}
+      </div>
+      <button class="btn" id="btn-reset-keys" style="margin-top:8px">Reset to Defaults</button>
+      <button class="btn" id="btn-ctrl-back" style="margin-top:4px">Back</button>
+    </div>
+  `;
+
+  // Wire each bind button
+  for (let i = 0; i < playerKeys.length; i++) {
+    wireBindBtn(i, 'left');
+    wireBindBtn(i, 'right');
+  }
+
+  document.getElementById('btn-reset-keys').onclick = () => {
+    playerKeys = [
+      { left: 'ArrowLeft', right: 'ArrowRight' },
+      { left: 'a',         right: 'd' },
+      { left: 'j',         right: 'l' },
+      { left: 'v',         right: 'b' },
+    ];
+    showControls();
+  };
+  document.getElementById('btn-ctrl-back').onclick = showMenu;
+}
+
+function wireBindBtn(playerIdx, dir) {
+  const btn = document.getElementById(`bind-${playerIdx}-${dir}`);
+  btn.onclick = () => {
+    // Clear any other listening button
+    document.querySelectorAll('.bind-btn.listening').forEach(b => b.classList.remove('listening'));
+    btn.classList.add('listening');
+    btn.textContent = '...';
+    rebindCallback = (newKey) => {
+      playerKeys[playerIdx][dir] = newKey;
+      btn.textContent = keyDisplayName(newKey);
+      btn.classList.remove('listening');
+    };
+  };
+}
+
+// ─── Leaderboard (in-memory, per speed, top 10 each) ────────────────
+const MAX_LB = 10;
+let leaderboard = { low: [], mid: [], high: [] };
+let lbViewTab = null; // tracks which tab is shown; defaults to chosenSpeed
+
+function addToLeaderboard(name, score, speed) {
+  const list = leaderboard[speed];
+  list.push({ name: name.toUpperCase(), score });
+  list.sort((a, b) => b.score - a.score);
+  if (list.length > MAX_LB) list.length = MAX_LB;
+}
+
+function renderLeaderboardRows(speed) {
+  const list = leaderboard[speed];
+  if (list.length === 0) return '<p style="color:#555;margin:12px 0">No scores yet</p>';
+  const medals = ['gold', 'silver', 'bronze'];
+  return list.map((e, i) =>
+    `<div class="lb-row ${medals[i] || ''}">
+      <span class="lb-rank">${i + 1}.</span>
+      <span class="lb-name">${e.name}</span>
+      <span class="lb-score">${e.score}</span>
+    </div>`
+  ).join('');
+}
+
+function renderLeaderboardTabs(activeSpeed) {
+  return `<div class="lb-tabs" id="lb-tabs">
+    <button class="lb-tab ${activeSpeed==='low'?'active':''}" data-tab="low">Low</button>
+    <button class="lb-tab ${activeSpeed==='mid'?'active':''}" data-tab="mid">Mid</button>
+    <button class="lb-tab ${activeSpeed==='high'?'active':''}" data-tab="high">High</button>
+  </div>`;
+}
+
+function wireLbTabs(rebuildFn) {
+  document.querySelectorAll('#lb-tabs .lb-tab').forEach(btn => {
+    btn.onclick = () => {
+      lbViewTab = btn.dataset.tab;
+      rebuildFn(lbViewTab);
+    };
+  });
+}
+
+function showLeaderboard(tab) {
+  const active = tab || lbViewTab || chosenSpeed;
+  lbViewTab = active;
+  uiContent.innerHTML = `
+    <div class="menu">
+      <div class="result-title" style="font-size:24px">Leaderboard</div>
+      ${renderLeaderboardTabs(active)}
+      <div id="lb-rows">${renderLeaderboardRows(active)}</div>
+      <button class="btn" id="btn-lb-back" style="margin-top:18px">Back</button>
+    </div>
+  `;
+  wireLbTabs(showLeaderboard);
+  document.getElementById('btn-lb-back').onclick = showMenu;
+}
+
+function showNameEntry(score) {
+  gameState = 'gameover';
+  uiContent.innerHTML = `
+    <div class="menu">
+      <div class="result-title">Game Over</div>
+      <div class="score-row" style="margin-bottom:12px"><span>Score</span><span>${score}</span></div>
+      <p class="section-label">Enter your name</p>
+      <input class="name-input" id="name-input" type="text" maxlength="8" placeholder="PLAYER" autofocus />
+      <button class="btn primary" id="btn-submit-name" style="margin-top:10px">Save Score</button>
+      <button class="btn" id="btn-skip-name">Skip</button>
+    </div>
+  `;
+  const inp = document.getElementById('name-input');
+  inp.focus();
+  const submit = () => {
+    const name = inp.value.trim() || 'ANON';
+    addToLeaderboard(name, score, chosenSpeed);
+    showSingleResult(score);
+  };
+  document.getElementById('btn-submit-name').onclick = submit;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  document.getElementById('btn-skip-name').onclick = () => showSingleResult(score);
+}
+
+function showSingleResult(score, tab) {
+  const active = tab || chosenSpeed;
+  uiContent.innerHTML = `
+    <div class="menu">
+      <div class="result-title" style="font-size:24px">Leaderboard</div>
+      ${renderLeaderboardTabs(active)}
+      <div id="lb-rows">${renderLeaderboardRows(active)}</div>
+      <button class="btn primary" id="btn-again" style="margin-top:18px">Play Again</button>
+      <button class="btn" id="btn-menu">Main Menu</button>
+    </div>
+  `;
+  wireLbTabs(t => showSingleResult(score, t));
+  document.getElementById('btn-again').onclick = () => startCountdown();
+  document.getElementById('btn-menu').onclick = showMenu;
+}
+
+function showGameOver(message) {
+  gameState = 'gameover';
+
+  // Single player: show name entry instead of plain game-over
+  if (gameMode === 'single') {
+    showNameEntry(players[0].score);
+    return;
+  }
+
+  // Multiplayer: show round results
+  const sorted = players.map((p, i) => ({ i, score: roundScores[i], color: p.color, name: PLAYER_NAMES[i] }))
+    .sort((a, b) => b.score - a.score);
+  const scoresHTML = sorted.map(s =>
+    `<div class="score-row"><span><span class="dot" style="background:${s.color}"></span>${s.name}</span><span>${s.score} wins</span></div>`
+  ).join('');
+
+  uiContent.innerHTML = `
+    <div class="menu">
+      <div class="result-title">${message}</div>
+      ${scoresHTML}
+      <button class="btn primary" id="btn-again" style="margin-top:20px">Next Round</button>
+      <button class="btn" id="btn-menu">Main Menu</button>
+    </div>
+  `;
+  document.getElementById('btn-again').onclick = () => startCountdown();
+  document.getElementById('btn-menu').onclick = showMenu;
+}
+
+function drawBackground() {
+  ctx.fillStyle = '#0d0d14';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // subtle grid
+  ctx.strokeStyle = '#151520';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < CANVAS_W; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke();
+  }
+  for (let y = 0; y < CANVAS_H; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
+  }
+}
+
+// ─── Game logic ─────────────────────────────────────────────────────
+function spawnPlayers() {
+  players = [];
+  const angles = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
+  const positions = [
+    { x: CANVAS_W * 0.25, y: CANVAS_H * 0.5 },
+    { x: CANVAS_W * 0.75, y: CANVAS_H * 0.5 },
+    { x: CANVAS_W * 0.5,  y: CANVAS_H * 0.25 },
+    { x: CANVAS_W * 0.5,  y: CANVAS_H * 0.75 },
+  ];
+  if (gameMode === 'single') {
+    players.push(new Player(0, CANVAS_W / 2, CANVAS_H / 2, -Math.PI / 2, PLAYER_COLORS[0], playerKeys[0]));
+  } else {
+    for (let i = 0; i < playerCount; i++) {
+      const a = angles[i] + (Math.random() - 0.5) * 0.5;
+      players.push(new Player(i, positions[i].x, positions[i].y, a, PLAYER_COLORS[i], playerKeys[i]));
+    }
+  }
+}
+
+function startCountdown() {
+  spawnPlayers();
+  dots = [];
+  difficultyTimer = 0;
+  if (gameMode === 'single') {
+    for (let i = 0; i < 3; i++) dots.push(new Dot());
+  }
+  gameState = 'countdown';
+  countdownStart = performance.now();
+  uiContent.innerHTML = '';
+  updateHUD();
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  gameLoop();
+}
+
+function updateHUD() {
+  if (gameMode === 'single') {
+    hud.innerHTML = `<div class="hud-item"><span class="hud-dot" style="background:${PLAYER_COLORS[0]}"></span> Score: ${players[0].score}</div>`;
+  } else {
+    hud.innerHTML = players.map((p, i) =>
+      `<div class="hud-item ${p.alive ? '' : 'hud-dead'}"><span class="hud-dot" style="background:${p.color}"></span> ${PLAYER_NAMES[i]}: ${roundScores[i]}</div>`
+    ).join('');
+  }
+}
+
+function gameLoop() {
+  const now = performance.now();
+
+  if (gameState === 'countdown') {
+    drawBackground();
+    // Draw players at starting positions
+    players.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, LINE_WIDTH + 3, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    });
+    // Countdown text
+    const elapsed = now - countdownStart;
+    const num = Math.ceil((COUNTDOWN_MS - elapsed) / 500);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 72px Segoe UI, Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(num > 0 ? num : 'GO!', CANVAS_W / 2, CANVAS_H / 2);
+
+    if (elapsed >= COUNTDOWN_MS) {
+      gameState = 'playing';
+    }
+    animFrameId = requestAnimationFrame(gameLoop);
+    return;
+  }
+
+  if (gameState !== 'playing') return;
+
+  // ─ Update ─
+  difficultyTimer++;
+
+  players.forEach(p => p.steer());
+  players.forEach(p => p.move());
+  players.forEach(p => p.checkWall());
+  players.forEach(p => p.checkTrailCollision(players));
+
+  // Single player: collect dots, increase difficulty
+  if (gameMode === 'single') {
+    const player = players[0];
+    if (player.alive) {
+      for (const dot of dots) {
+        if (dot.checkCollect(player)) {
+          player.score++;
+          dot.respawn();
+          // Speed up slightly and grow trail
+          player.speed = SPEED_OPTIONS[chosenSpeed] + player.score * 0.04;
+          player.trailMax += TRAIL_DOT_BONUS;
+        }
+      }
+    }
+    updateHUD();
+    if (!player.alive) {
+      setTimeout(() => showGameOver('Game Over'), 400);
+      drawFrame();
+      return;
+    }
+  }
+
+  // Multiplayer: check for winner
+  if (gameMode === 'multi') {
+    const alive = players.filter(p => p.alive);
+    updateHUD();
+    if (alive.length <= 1) {
+      if (alive.length === 1) {
+        roundScores[alive[0].id]++;
+      }
+      const winnerMsg = alive.length === 1
+        ? `${PLAYER_NAMES[alive[0].id]} wins!`
+        : 'Draw!';
+      drawFrame();
+      setTimeout(() => showGameOver(winnerMsg), 600);
+      return;
+    }
+  }
+
+  // ─ Draw ─
+  drawFrame();
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function drawFrame() {
+  drawBackground();
+  // Draw dots
+  dots.forEach(d => d.draw(ctx));
+  // Draw player trails and heads
+  players.forEach(p => p.draw(ctx));
+}
+
+// ─── Start ──────────────────────────────────────────────────────────
+showMenu();
+</script>
+</body>
+</html>
